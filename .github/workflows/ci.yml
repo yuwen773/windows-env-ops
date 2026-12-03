@@ -1,0 +1,75 @@
+name: Windows Skill CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify required Born-Ready files
+        shell: pwsh
+        run: |
+          $required = @(
+            'SKILL.md',
+            'README.md',
+            'README.en.md',
+            'LICENSE',
+            'CHANGELOG.md',
+            '.claude-plugin/marketplace.json',
+            'references/env-diagnosis-playbook.md',
+            'references/plan-schema.md',
+            'examples/real-workstation-case.md',
+            'assets/demo.gif',
+            'demo/capture-real-demo.ps1',
+            'demo/captured_session.json',
+            'demo/render_demo_gif.py',
+            'tests/test-prompts.json',
+            'tests/validate_frontmatter.py'
+          )
+          foreach ($f in $required) {
+            if (-not (Test-Path -LiteralPath $f)) { throw "Missing required file: $f" }
+            Write-Host "[PASS] $f exists"
+          }
+
+      - name: Validate SKILL.md frontmatter
+        shell: bash
+        run: python tests/validate_frontmatter.py SKILL.md
+
+      - name: Run full PowerShell 5.1 self-verification suite
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-skill.ps1
+
+  package:
+    name: package the skill
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and build the distributable
+        run: python scripts/build_skill.py
+
+      - name: Upload the .skill package
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-env-ops-skill
+          path: dist/*.skill

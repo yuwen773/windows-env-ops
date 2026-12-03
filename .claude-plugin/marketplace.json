@@ -1,0 +1,31 @@
+{
+  "name": "windows-env-ops",
+  "owner": {
+    "name": "yuwen773"
+  },
+  "metadata": {
+    "description": "Evidence-first Windows 10/11 developer environment, PATH shadowing, zero-admin AppExecLink Store-stub, encoding/switch, drift diff, and fail-closed redacted baseline skill with single UAC launcher and LIFO undo.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "windows-env-ops",
+      "source": "./",
+      "description": "Diagnose Machine-vs-User PATH hijacks, zero-admin AppExecLink PythonRedirector stubs, broken Oracle javapath shims, GBK PYTHONUTF8, LongPathsEnabled, Developer Mode, and dead env vars with 12-metric before/after drift diff, fail-closed secret redaction, and LIFO rollback.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "keywords": [
+        "windows",
+        "path",
+        "environment",
+        "toolchain",
+        "appexeclink",
+        "utf8",
+        "longpaths",
+        "drift",
+        "rollback",
+        "powershell"
+      ]
+    }
+  ]
+}

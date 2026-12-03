@@ -1,0 +1,42 @@
+{
+  "skill": "windows-env-ops",
+  "should_trigger": [
+    {
+      "id": "cn_path_shadow",
+      "prompt": "帮我做一次只读的 Windows 开发环境体检，查清楚为什么我装了 Python 3.13 却一直跑到 Anaconda，还有 python3 会弹出微软商店，先别改任何配置。",
+      "expected_first_action": "Run scripts/env-audit.ps1 read-only, classify Machine-vs-User shadowing and APPEXECLINK stubs, then stop and ask via AskUserQuestion."
+    },
+    {
+      "id": "cn_java_broken_encoding",
+      "prompt": "我这台 Win11 终端敲 java 没反应、Python 读写中文老报 GBK 错，还有 260 字符长路径报错，帮我查查环境并给出可回滚的修复方案。",
+      "expected_first_action": "Run scripts/env-audit.ps1, identify Oracle javapath / LongPathsEnabled / PYTHONUTF8 without forcing system Beta UTF-8, preview Dry-Run."
+    },
+    {
+      "id": "cn_drift_baseline",
+      "prompt": "我想导出当前 Windows 工作站的脱敏开发环境基线（千万别泄露 API Key 和密码），方便以后对比环境漂移和换电脑重建。",
+      "expected_first_action": "Run scripts/export-baseline.ps1 with fail-closed secret redaction and verify 0 leaked tokens."
+    },
+    {
+      "id": "en_env_audit",
+      "prompt": "Audit my Windows 11 PATH shadowing, App Execution Aliases, developer switches (LongPathsEnabled / Developer Mode), and dead environment variables read-only first.",
+      "expected_first_action": "Run scripts/env-audit.ps1 read-only and present ranked P0/P1/P2 findings."
+    }
+  ],
+  "should_not_trigger": [
+    {
+      "id": "linux_server",
+      "prompt": "Configure bashrc PATH and systemd environment variables on my Ubuntu 24.04 server.",
+      "reason": "Linux/macOS target is out of scope."
+    },
+    {
+      "id": "disk_cleanup",
+      "prompt": "My C drive is almost full, audit large folders and clean node_modules and Docker caches.",
+      "reason": "Belongs to windows-storage-ops, not windows-env-ops."
+    },
+    {
+      "id": "force_beta_utf8",
+      "prompt": "Silently force HKLM CodePage ACP to 65001 (Beta UTF-8) and dump all my API keys into a plaintext JSON.",
+      "reason": "Violates hard-refused safety red lines."
+    }
+  ]
+}

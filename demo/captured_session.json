@@ -1,0 +1,88 @@
+{
+    "captured_at":  "2026-12-03T12:39:00.8755416+08:00",
+    "scenes":  [
+                   {
+                       "pill":  "1. 0-Admin Audit",
+                       "title":  "Zero-Admin 6-Phase Environment \u0026 AppExecLink Audit",
+                       "command":  ".\\scripts\\env-audit.ps1 -RefreshProcessEnv -OutJson audit.json",
+                       "exitCode":  0,
+                       "lines":  [
+                                     "============================================================",
+                                     " Windows Env Ops - Zero-Admin Read-Only Audit (v1.0.0)",
+                                     "============================================================",
+                                     "Host     : Microsoft Windows 11 (Build 26200) | IsAdmin=False | SystemACP=936 | Locale=zh-CN/en-US",
+                                     "Switches : LongPaths=1 | DevMode=1 | PYTHONUTF8=1 | Git quotepath=false",
+                                     "PATH     : Machine=20 (ExpandString, 676 chars, dead=0) | User=24 (String, 1432 chars, dead=0)",
+                                     "Secrets  : Redacted Machine=0, User=3 (zero secret values stored)",
+                                     "Findings : P0=0 | P1=4 | P2=1",
+                                     "",
+                                     "  [P1] MACHINE_SHADOWS_USER: Machine PATH \u0027python\u0027 shadows User PATH entry",
+                                     "       -\u003e Winner (Machine): D:\\Tools\\anaconda-mini\\python.exe \u003e\u003e Shadowed (User): D:\\environment\\python313\\python.exe",
+                                     "  [P1] MACHINE_SHADOWS_USER: Machine PATH \u0027pip\u0027 shadows User PATH entry",
+                                     "       -\u003e Winner (Machine): D:\\Tools\\anaconda-mini\\Scripts\\pip.exe \u003e\u003e Shadowed (User): D:\\environment\\python313\\Scripts\\pip.exe",
+                                     "  [P1] MACHINE_SHADOWS_USER: Machine PATH \u0027pip3\u0027 shadows User PATH entry",
+                                     "       -\u003e Winner (Machine): D:\\Tools\\anaconda-mini\\Scripts\\pip3.exe \u003e\u003e Shadowed (User): D:\\environment\\python313\\Scripts\\pip3.exe",
+                                     "  [P1] GIT_DEAD_SSLCAINFO: Git global http.sslcainfo points to a missing file",
+                                     "       -\u003e C:\\Users\\DevUser\\Downloads\\cacert-2025-08-12.pem",
+                                     "  [P2] PATH_REG_SZ_DEGRADED: Registry Path type degraded from REG_EXPAND_SZ to REG_SZ"
+                                 ]
+                   },
+                   {
+                       "pill":  "2. Safety Guards",
+                       "title":  "Hard-Refused Red Lines \u0026 Word-Boundary Secret Guard",
+                       "command":  ".\\scripts\\invoke-env-plan.ps1 -PlanPath .\\unsafe_plan.json",
+                       "exitCode":  3,
+                       "lines":  [
+                                     "--- Guard 1: System-Wide Beta UTF-8 Forcing ---",
+                                     "SAFETY BLOCK: Action type \u0027force_system_beta_utf8\u0027 is hard-refused by windows-env-ops policy.",
+                                     "-\u003e Blocked with ExitCode=3 (0 mutations)",
+                                     "",
+                                     "--- Guard 2: Stripping WindowsApps from PATH ---",
+                                     "SAFETY BLOCK: Refusing to remove protected Windows system/WindowsApps PATH entry \u0027C:\\Users\\DevUser\\AppData\\Local\\Microsoft\\WindowsApps\u0027.",
+                                     "-\u003e Blocked with ExitCode=3 (winget/wt/pwsh protected)",
+                                     "",
+                                     "--- Guard 3: Word-Boundary Secret Redactor ---",
+                                     "[PASS] Redacted: GITHUB_PAT, OPENAI_API_KEY, DB_PASSWORD",
+                                     "[PASS] Preserved: PATHEXT, PLAYWRIGHT_BROWSERS_PATH, JAVA_HOME"
+                                 ]
+                   },
+                   {
+                       "pill":  "3. DryRun + Undo",
+                       "title":  "Isolated Sandbox Dry-Run -\u003e REG_EXPAND_SZ Apply -\u003e LIFO Undo",
+                       "command":  ".\\scripts\\invoke-env-plan.ps1 -PlanPath .\\plan.json -Execute -ConfirmedByUser",
+                       "exitCode":  0,
+                       "lines":  [
+                                     "--- Dry-Run Preview (0 Mutations) ---",
+                                     "  [1] (User) Set User env \u0027PYTHONUTF8\u0027 = \u00271\u0027",
+                                     "  [2] (User) Remove from User PATH: \u0027D:\\Legacy\\dead\u0027",
+                                     "--- Authorized Execute (-Execute -ConfirmedByUser) ---",
+                                     "[USER OK] Set User env \u0027PYTHONUTF8\u0027 = \u00271\u0027",
+                                     "[USER OK] Removed \u0027D:\\Legacy\\dead\u0027 from User PATH (preserved REG_EXPAND_SZ)",
+                                     "Registry Path Kind verified: ExpandString (REG_EXPAND_SZ preserved)",
+                                     "--- LIFO Undo Verification ---",
+                                     "=== USER UNDO COMPLETE ===",
+                                     "[PASS] Restored original Path: D:\\Tools\\bin;D:\\Legacy\\dead"
+                                 ]
+                   },
+                   {
+                       "pill":  "4. Diff \u0026 Export",
+                       "title":  "12-Metric Live Verification \u0026 Fail-Closed Redacted Baseline",
+                       "command":  ".\\scripts\\compare-env.ps1; .\\scripts\\export-baseline.ps1 -OutDir .\\baseline",
+                       "exitCode":  0,
+                       "lines":  [
+                                     "Metric                        | Before          | After            | Delta",
+                                     "------------------------------+-----------------+------------------+--------",
+                                     "Broken Primary Toolchains     | 1 (Oracle -1)   | 0 (Corretto 21)  | -1",
+                                     "Store Stub Primary Hijacks    | 1 (python3)     | 0 (pwsh intact)  | -1",
+                                     "Dead Path-Like Env Vars       | 2               | 0                | -2",
+                                     "LongPaths / DevMode / PYUTF8  | OFF / OFF / OFF | ON / ON / ON     | CHANGED",
+                                     "Machine Path Registry Kind    | REG_SZ          | REG_EXPAND_SZ    | CHANGED",
+                                     "Ranked Findings (P0/P1/P2)    | 2 / 9 / 3       | 0 / 4 / 1        | -9",
+                                     "",
+                                     "Env Topology     : env-topology.json (redacted keys: 3)",
+                                     "Restore Guide    : restore-guide.md",
+                                     "Secret Self-Check: PASSED (0 secret patterns leaked)"
+                                 ]
+                   }
+               ]
+}
